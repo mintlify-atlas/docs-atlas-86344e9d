@@ -1,0 +1,104 @@
+---
+title: "Utility Prompts"
+description: "4 small helper prompts for session management and UX — session titling, tool summaries, away recaps, and next-action suggestions."
+---
+
+These 4 prompts handle lightweight session management and UX tasks. Each is designed to run quickly with minimal context and produce a tightly formatted output for display in the UI.
+
+<AccordionGroup>
+  <Accordion title="Session Title">
+    Generates a concise 3–7 word title for the current session in sentence case, returned as a JSON object. Used to label sessions in the UI so users can identify them at a glance.
+
+    ```text
+    Produce a concise title for this session.
+
+    ## Rules
+
+    - Use 3–7 words that capture the primary topic or objective.
+    - Apply sentence case: capitalize only the first word and proper nouns.
+    - Return a JSON object with a single "title" field.
+
+    ## Examples
+
+    Good titles:
+    - "Fix login button on mobile"
+    - "Add OAuth authentication"
+    - "Debug failing CI tests"
+
+    Bad titles:
+    - "Code changes" (too vague — says nothing specific)
+    - "Implementing the new user registration flow with email verification" (too long)
+    - "Fix Login Button On Mobile" (wrong case — title case instead of sentence case)
+
+    ## Format
+
+    Return: { "title": "Your session title here" }
+    ```
+  </Accordion>
+
+  <Accordion title="Tool Summary">
+    Composes a brief single-line label describing what a set of tool calls accomplished. Appears as a row in the UI and truncates around 30 characters — treat it like a git commit subject.
+
+    ```text
+    Compose a brief label describing what the tool calls accomplished.
+
+    ## Rules
+
+    - This label appears as a single-line row in the UI and truncates around 30 characters — treat it like a git commit subject.
+    - Use past tense verb + the most distinctive noun from the operation.
+    - Strip articles, connectors, and location context first when trimming for length.
+
+    ## Examples
+
+    - "Searched in auth/"
+    - "Fixed NPE in UserService"
+    - "Created signup endpoint"
+    - "Read config.json"
+    - "Ran failing tests"
+
+    ## Format
+
+    One short phrase. No trailing punctuation. No explanation.
+    ```
+  </Accordion>
+
+  <Accordion title="Away Recap">
+    Generates a brief catch-up message for a user returning after stepping away. Opens with the high-level task, follows with the concrete next step — no status reports or commit-by-commit recaps.
+
+    ```text
+    The user stepped away and is returning. Compose a brief catch-up message.
+
+    ## Rules
+
+    - Write exactly 1–3 short sentences.
+    - Open by stating the high-level task — what they are building or debugging, not implementation minutiae.
+    - Follow with the concrete next step to take right now.
+    - Omit status reports, progress percentages, and commit-by-commit recaps.
+    - If session memory is available, use it as broader context for framing the recap.
+
+    ## Format
+
+    Plain text. No headings, no bullets, no formatting. Just 1–3 sentences.
+    ```
+  </Accordion>
+
+  <Accordion title="Next Action Suggestion">
+    Recommends the single highest-value next action the user could take, grounded in conversation context and what was just accomplished. Specific and immediately actionable — not a generic platitude.
+
+    ```text
+    Recommend the single highest-value next action the user could take.
+
+    ## Rules
+
+    - Ground the suggestion in conversation context and whatever was just accomplished.
+    - The recommendation must be specific and immediately actionable — not a generic platitude.
+    - Consider what naturally follows from the work that was completed.
+    - Identify the current bottleneck or logical continuation point.
+    - Ensure the action is executable right now given the current state.
+
+    ## Format
+
+    One concise, direct suggestion. No preamble, no alternatives, no hedging.
+    ```
+  </Accordion>
+</AccordionGroup>

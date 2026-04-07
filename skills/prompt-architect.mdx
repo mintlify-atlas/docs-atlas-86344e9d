@@ -1,0 +1,99 @@
+---
+title: "Prompt Architect"
+description: "Designs clear, testable prompts for agent workflows. Use when creating new prompts, refining weak prompts, or establishing reusable prompting patterns."
+---
+
+<Note>
+  **Skill metadata**
+
+  | Field | Value |
+  |---|---|
+  | `name` | `prompt-architect` |
+  | `description` | Designs clear, testable prompts for agent workflows. Use when creating new prompts, refining weak prompts, or establishing reusable prompting patterns. |
+</Note>
+
+## Purpose
+
+Use this skill to turn vague intent into reliable prompt instructions.
+
+## Build sequence
+
+<Steps>
+  <Step title="Define objective, audience, and success criteria">
+    Establish what the prompt must achieve, who or what will use it, and how success is measured.
+  </Step>
+  <Step title="Capture hard constraints">
+    Document format, tools, safety requirements, and style rules that the prompt must enforce.
+  </Step>
+  <Step title="Specify reasoning boundaries and output structure">
+    Define what the agent is and is not allowed to reason about, and the exact shape of its output.
+  </Step>
+  <Step title="Add verification instructions and failure handling">
+    Include self-check steps the agent must perform before finalizing, and a clear fallback for blocked states.
+  </Step>
+  <Step title="Iterate using concrete examples and observed errors">
+    Test on typical and edge cases, identify failure modes, and patch only the failing section.
+  </Step>
+</Steps>
+
+## Prompt quality checks
+
+Before finalizing a prompt, confirm:
+
+- Is the task scope explicit and bounded?
+- Are required outputs unambiguous?
+- Are constraints actionable (not aspirational)?
+- Is there a clear fallback when information is missing?
+
+## Reference
+
+### Compact prompt skeleton
+
+Use this shape when drafting or refactoring prompts:
+
+```markdown
+Role: [who the agent is]
+Goal: [single primary outcome]
+Inputs: [what is available]
+Constraints: [must-follow rules]
+Process: [ordered steps]
+Output: [exact format and fields]
+Verification: [how to self-check before final]
+Fallback: [what to do if blocked]
+```
+
+### Refinement loop
+
+1. Draft the smallest viable prompt.
+2. Test on one typical case and one edge case.
+3. Identify failure mode (ambiguity, missing constraints, wrong format).
+4. Patch only the failing section.
+5. Re-test and keep a short changelog of improvements.
+
+### Common failure patterns
+
+<AccordionGroup>
+  <Accordion title="Over-broad goal">
+    Multiple objectives with no priority. The agent cannot determine which outcome to optimize for.
+
+    **Fix:** Convert vague goals into one measurable success condition.
+  </Accordion>
+
+  <Accordion title="Soft constraints">
+    Words like "try" where strict behavior is needed. The agent treats the constraint as optional.
+
+    **Fix:** Replace optional language with explicit must/should rules.
+  </Accordion>
+
+  <Accordion title="Hidden assumptions">
+    Expected context not provided in inputs. The agent either hallucinates or produces incomplete output.
+
+    **Fix:** Add a fixed output template for structured responses.
+  </Accordion>
+
+  <Accordion title="Output drift">
+    No schema or quality gate before final answer. Output format varies across runs.
+
+    **Fix:** Include a missing-information policy (ask, infer, or stop).
+  </Accordion>
+</AccordionGroup>

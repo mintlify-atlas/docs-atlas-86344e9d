@@ -1,97 +1,65 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Claude Code Prompts"
+description: "Independently authored prompt templates for AI coding agents — system prompts, tool prompts, agent delegation, memory management, and multi-agent coordination."
 ---
 
-## Setting up
+A curated collection of production-quality prompt templates for building reliable AI coding agents. Every prompt is independently authored, informed by studying how Claude Code structures its behavioral rules, tool routing, and multi-agent workflows.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Introduction" icon="book-open" href="/introduction">
+    Learn what's in this collection and how the prompts are organized.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Copy your first prompt and customize it for your agent in minutes.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Prompt Patterns" icon="layer-group" href="/patterns/system-prompt-architecture">
+    Nine engineering pattern analyses with reusable templates.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Complete Prompts" icon="file-code" href="/prompts/system-prompt">
+    Drop-in prompt files for system, tools, agents, memory, and utilities.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What's inside
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="System Prompt" icon="shield-halved" href="/prompts/system-prompt">
+    Full behavioral contract — identity, permissions, safety, tool routing, and output format.
+  </Card>
+  <Card title="Tool Prompts" icon="wrench" href="/prompts/tool-prompts">
+    11 templates covering shell, file read/edit/write, search, web, and agent launcher.
+  </Card>
+  <Card title="Agent Prompts" icon="robot" href="/prompts/agent-prompts">
+    5 specialized subagent prompts for exploration, architecture, verification, and docs.
+  </Card>
+  <Card title="Memory Prompts" icon="brain" href="/prompts/memory-prompts">
+    4 prompts for context compression, session notes, and persistent memory.
+  </Card>
+  <Card title="Multi-Agent Coordinator" icon="diagram-project" href="/prompts/coordinator-prompt">
+    Orchestration prompt with delegation, synthesis, and verification workflow.
+  </Card>
+  <Card title="Cursor Skills" icon="cursor" href="/skills/overview">
+    3 drop-in skills for Cursor IDE — coding standards, verification, and prompt design.
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## How to use this collection
 
-## Need inspiration?
+<Steps>
+  <Step title="Study the patterns">
+    Start with the [Prompt Patterns](/patterns/system-prompt-architecture) section to understand the engineering principles behind each template.
+  </Step>
+  <Step title="Copy a complete prompt">
+    Browse the [Complete Prompts](/prompts/system-prompt) section and copy any prompt into your agent configuration.
+  </Step>
+  <Step title="Customize placeholders">
+    Replace `{{PLACEHOLDER}}` values with your stack, tool names, and risk policy.
+  </Step>
+  <Step title="Install Cursor skills (optional)">
+    Drop the `skills/` directory into `~/.cursor/skills-cursor/` for instant Cursor IDE integration.
+  </Step>
+</Steps>
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Note>
+  Every prompt in this repository is independently authored. This project is not affiliated with Anthropic. See the [disclaimer](https://github.com/repowise-dev/claude-code-prompts/blob/main/DISCLAIMER.md) for details.
+</Note>

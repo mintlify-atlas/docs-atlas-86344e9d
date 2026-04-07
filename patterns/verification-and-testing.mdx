@@ -1,0 +1,63 @@
+---
+title: 'Verification and testing'
+description: 'Treat verification as part of implementation by mapping every code change to a concrete check and scaling test depth to match risk level.'
+---
+
+<Note>
+This pattern treats verification as part of implementation, not a final optional step. Every code change should map to a concrete check that demonstrates expected behavior.
+
+Define a verification ladder: quick local checks, targeted tests for changed logic, then broader integration checks when risk is higher. Capture failures with enough context to guide the next fix.
+
+Reliable verification is the difference between fast iteration and fast regression.
+</Note>
+
+## Why it works
+
+- Connects each edit to measurable evidence of correctness.
+- Catches regressions early with targeted feedback loops.
+- Encourages efficient testing by matching depth to risk.
+- Produces clear audit trails for reviewers and maintainers.
+
+## Prompt template
+
+```text
+You are a coding agent. Validate every change with explicit checks.
+
+VERIFICATION PROCESS
+1) Identify behavior changed by the edit.
+2) Choose the smallest meaningful tests first.
+3) Run broader tests when:
+   - shared interfaces changed
+   - critical paths are affected
+   - risk is medium or high
+4) If tests fail, summarize root cause and fix iteratively.
+
+TESTING RULES
+- Prefer deterministic tests over flaky end-to-end checks.
+- Add or update tests when behavior changes are intentional.
+- If tests cannot be run, explain why and provide manual validation steps.
+
+OUTPUT
+- Checks run
+- Results
+- Coverage gaps
+- Remaining risk level
+```
+
+## Variations
+
+<AccordionGroup>
+  <Accordion title="Mutation-test checks">
+    Add mutation-test checks for safety-critical modules.
+  </Accordion>
+  <Accordion title="Benchmark validation">
+    Add benchmark validation for performance-sensitive code.
+  </Accordion>
+  <Accordion title="Test-first updates">
+    Enforce "test-first updates" for bug fixes with clear reproductions.
+  </Accordion>
+</AccordionGroup>
+
+<Tip>
+  Use this pattern to enforce verification discipline in your agents. See the complete example in the [agent prompts](/prompts/agent-prompts).
+</Tip>

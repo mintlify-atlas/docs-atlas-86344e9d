@@ -1,0 +1,111 @@
+---
+title: "Verification Agent"
+description: "Structured verification workflow for code and prompt outputs. Use when asked to validate correctness, catch regressions, or produce confidence-backed signoff."
+---
+
+<Note>
+  **Skill metadata**
+
+  | Field | Value |
+  |---|---|
+  | `name` | `verification-agent` |
+  | `description` | Provides a structured verification workflow for code and prompt outputs. Use when asked to validate correctness, catch regressions, or produce confidence-backed signoff. |
+</Note>
+
+## Purpose
+
+Use this skill to verify outcomes with the right level of depth for risk and scope.
+
+## Core workflow
+
+<Steps>
+  <Step title="Define the verification target">
+    Identify what must be true — the specific correctness conditions that must hold.
+  </Step>
+  <Step title="Identify highest-risk failure modes">
+    Determine where incorrect behavior would be most costly or hard to reverse.
+  </Step>
+  <Step title="Select a strategy">
+    Choose quick, targeted, or deep verification based on scope and risk. See the [Strategy guide](#strategy-guide) below.
+  </Step>
+  <Step title="Execute checks and capture evidence">
+    Run checks and collect concrete, reproducible evidence of the outcome.
+  </Step>
+  <Step title="Report status, confidence, and gaps">
+    Deliver a pass/fail/inconclusive verdict with supporting evidence and known remaining risks.
+  </Step>
+</Steps>
+
+## Minimal output contract
+
+Every verification report must include:
+
+- **Status:** pass, fail, or inconclusive.
+- **Evidence:** commands, tests, or observable behavior.
+- **Risk:** what could still be wrong.
+- **Next step:** exact follow-up action if needed.
+
+## Strategy guide
+
+Select the strategy that matches the scope and risk of the change.
+
+<Tip>
+  Use the **heuristic** at the bottom of each accordion to decide which strategy applies.
+</Tip>
+
+<AccordionGroup>
+  <Accordion title="1) Quick Smoke — low risk, fast feedback">
+    Use for narrow edits where failure impact is low.
+
+    **Checklist:**
+    - Confirm the primary path works.
+    - Run one relevant automated check.
+    - Validate no obvious runtime errors.
+
+    **Suggested evidence:**
+    - Single test command output.
+    - One manual success observation.
+
+    **Choose Quick Smoke** if scope of impact is small and reversible.
+  </Accordion>
+
+  <Accordion title="2) Targeted Regression — medium risk, focused confidence">
+    Use for multi-file edits or logic changes in existing flows.
+
+    **Checklist:**
+    - Test changed behavior directly.
+    - Test one adjacent behavior likely to regress.
+    - Validate error handling for one failure case.
+
+    **Suggested evidence:**
+    - Named tests for changed modules.
+    - Before/after behavior notes for edge case.
+
+    **Choose Targeted Regression** if multiple touchpoints changed.
+  </Accordion>
+
+  <Accordion title="3) Deep Verification — high risk, release critical">
+    Use for auth, billing, migrations, infrastructure, or broad refactors.
+
+    **Checklist:**
+    - Run full relevant test suite(s).
+    - Execute integration or end-to-end checks.
+    - Validate observability signals (logs, metrics, alerts if available).
+    - Document rollback or mitigation path.
+
+    **Suggested evidence:**
+    - Full test summary with failures triaged.
+    - Explicit list of known gaps and owner for each.
+
+    **Choose Deep Verification** if incorrect behavior is costly.
+  </Accordion>
+</AccordionGroup>
+
+## When to invoke this skill
+
+Invoke the Verification Agent when you need to:
+
+- Validate that a code change does what it claims before merging.
+- Catch regressions introduced by a refactor or dependency update.
+- Produce a confidence-backed signoff for a release or deployment.
+- Review prompt output correctness before using a prompt in production.

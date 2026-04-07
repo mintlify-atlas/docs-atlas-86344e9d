@@ -1,0 +1,77 @@
+---
+title: "Introduction"
+description: "Independently authored prompt templates for AI coding agents — system prompts, tool prompts, agent delegation, memory management, and multi-agent coordination."
+---
+
+Claude Code Prompts is a collection of production-quality prompt templates for building reliable AI coding agents. Every prompt is independently authored, informed by studying how Claude Code structures its behavioral rules, tool routing, and multi-agent workflows.
+
+## What's inside
+
+<CardGroup cols={2}>
+  <Card title="System Prompt" icon="shield-halved" href="/prompts/system-prompt">
+    1 prompt — Agent identity, safety rules, code style, tool routing, and output format.
+  </Card>
+  <Card title="Tool Prompts" icon="wrench" href="/prompts/tool-prompts">
+    11 prompts — Shell, file read/edit/write, grep, glob, web search/fetch, agent launcher, ask user, and plan mode.
+  </Card>
+  <Card title="Agent Prompts" icon="robot" href="/prompts/agent-prompts">
+    5 prompts — General purpose, code explorer, solution architect, verification specialist, and documentation guide.
+  </Card>
+  <Card title="Memory Prompts" icon="brain" href="/prompts/memory-prompts">
+    4 prompts — Conversation summarization, session notes, memory extraction, and memory consolidation.
+  </Card>
+  <Card title="Multi-Agent Coordinator" icon="diagram-project" href="/prompts/coordinator-prompt">
+    1 prompt — Multi-worker orchestration with synthesis, delegation, and verification workflow.
+  </Card>
+  <Card title="Utility Prompts" icon="bolt" href="/prompts/utility-prompts">
+    4 prompts — Session titles, tool summaries, away recaps, and next-action suggestions.
+  </Card>
+  <Card title="Prompt Patterns" icon="layer-group" href="/patterns/system-prompt-architecture">
+    9 pattern analyses — Commentary on each pattern with reusable templates.
+  </Card>
+  <Card title="Cursor Skills" icon="cursor" href="/skills/overview">
+    3 drop-in skills — Coding standards, verification agent, and prompt architect for Cursor IDE.
+  </Card>
+</CardGroup>
+
+## How prompts are structured
+
+Every prompt in this collection uses `{{VARIABLE}}` placeholder syntax. Placeholders mark values that are environment-specific or policy-specific — things like your working directory, shell, model name, or tool names.
+
+When you use a prompt, you replace each `{{PLACEHOLDER}}` with the actual value for your setup. No values are invented for you; the templates leave those decisions to you.
+
+```text
+# Environment
+
+Working directory: {{WORKING_DIRECTORY}}
+Platform: {{PLATFORM}}
+Shell: {{SHELL}}
+OS version: {{OS_VERSION}}
+Git repository: {{GIT_STATUS}}
+Model: {{MODEL_NAME}}
+Knowledge cutoff: {{KNOWLEDGE_CUTOFF}}
+```
+
+This approach keeps the prompts portable and makes every assumption explicit.
+
+## Methodology
+
+The prompts in this collection were produced by studying how Claude Code behaves in practice — how it structures safety rules, routes tools, delegates to subagents, and manages memory — and writing original implementations of the same patterns from scratch.
+
+The focus was on identifying what makes a coding agent reliable and encoding those properties as concrete, testable rules rather than aspirational guidance. Every instruction in these prompts is actionable.
+
+All content is original. No text was copied, adapted, or derived from any Anthropic proprietary material.
+
+## Pair with RepoWise for codebase context
+
+Prompts define how an agent behaves. [RepoWise](https://github.com/repowise-dev/repowise) tells it what the codebase actually does.
+
+RepoWise is an open-source codebase intelligence engine that provides auto-generated architecture wikis, dependency graphs, ownership maps, dead code detection, and 9 MCP tools your AI editor can query in real time — for any language, any repo size.
+
+**[GitHub](https://github.com/repowise-dev/repowise)** | [repowise.dev](https://repowise.dev)
+
+## Legal
+
+<Note>
+  This project is **not affiliated with, endorsed by, or connected to Anthropic, PBC** or any of its products. "Claude Code" is a trademark of Anthropic, used here under nominative fair use to identify the subject matter. All prompt templates in this repository are independently authored original works. Licensed under MIT. See the [full disclaimer](https://github.com/repowise-dev/claude-code-prompts/blob/main/DISCLAIMER.md) for details.
+</Note>

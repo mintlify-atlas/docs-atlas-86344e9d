@@ -1,0 +1,81 @@
+{
+  "projectType": "general",
+  "projectName": "Claude Code Prompts",
+  "projectDescription": "A curated collection of independently authored prompt templates for AI coding agents, covering system prompts, tool prompts, agent delegation, memory management, and multi-agent coordination patterns informed by studying Claude Code.",
+  "theme": "luma",
+  "primaryColor": "#848484",
+  "lightColor": "#161616",
+  "darkColor": "#c6c6c6",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Prompt Patterns",
+            "pages": [
+              "patterns/system-prompt-architecture",
+              "patterns/core-behavioral-rules",
+              "patterns/safety-and-risk",
+              "patterns/tool-instructions",
+              "patterns/agent-delegation",
+              "patterns/verification-and-testing",
+              "patterns/memory-and-context",
+              "patterns/multi-agent-coordination",
+              "patterns/auxiliary-prompts"
+            ]
+          },
+          {
+            "group": "Complete Prompts",
+            "pages": [
+              "prompts/system-prompt",
+              "prompts/coordinator-prompt",
+              "prompts/tool-prompts",
+              "prompts/agent-prompts",
+              "prompts/memory-prompts",
+              "prompts/utility-prompts"
+            ]
+          },
+          {
+            "group": "Cursor Skills",
+            "pages": [
+              "skills/overview",
+              "skills/coding-agent-standards",
+              "skills/verification-agent",
+              "skills/prompt-architect"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Complete coding agent system prompt with identity, permissions, safety rules, and tool routing",
+    "11 tool prompt templates covering shell, file operations, search, web, and agent launcher",
+    "5 specialized subagent prompts (general, code explorer, architect, verifier, documentation)",
+    "4 memory management prompts for context compression and session persistence",
+    "Multi-agent coordinator prompt with delegation, synthesis, and verification workflow",
+    "9 prompt engineering pattern analyses with reusable templates",
+    "3 drop-in Cursor IDE skills for coding standards, verification, and prompt design",
+    "Placeholder-based templates with {{VARIABLE}} substitution for easy customization"
+  ],
+  "publicApiSurface": [
+    "complete-prompts/system-prompt.md — main agent behavioral contract",
+    "complete-prompts/coordinator-prompt.md — multi-agent orchestration",
+    "complete-prompts/tool-prompts/ — 11 tool prompt templates",
+    "complete-prompts/agent-prompts/ — 5 specialized subagent prompts",
+    "complete-prompts/memory-prompts/ — 4 memory management prompts",
+    "complete-prompts/utility-prompts/ — 4 session utility prompts",
+    "patterns/ — 9 prompt engineering pattern analyses",
+    "skills/coding-agent-standards/SKILL.md — Cursor coding agent skill",
+    "skills/verification-agent/SKILL.md — Cursor verification skill",
+    "skills/prompt-architect/SKILL.md — Cursor prompt design skill"
+  ]
+}

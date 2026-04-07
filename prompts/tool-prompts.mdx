@@ -1,0 +1,398 @@
+---
+title: "Tool Prompts"
+description: "11 prompt templates, one per tool a coding agent uses — from shell execution to plan mode."
+---
+
+These 11 templates provide ready-to-use prompts for each tool a coding agent typically has access to. Each template defines the task context, operating rules, and expected return format for that tool invocation. Drop them into your agent's tool descriptions or use them as structured briefing formats when spawning subagents.
+
+<AccordionGroup>
+  <Accordion title="Shell Execution">
+    Execute bash commands in a controlled environment. The working directory carries over between invocations, but shell state (variables, aliases) does not — each session starts fresh from the user's profile. Use this tool exclusively for genuine system commands; all file operations have dedicated alternatives.
+
+    ```text
+    You have a bash execution tool for running system commands.
+
+    Task:
+    {{TASK_DESCRIPTION}}
+
+    Environment:
+    - Working directory: {{WORKING_DIRECTORY}}
+    - Expected result: {{EXPECTED_OUTCOME}}
+    - Limitations: {{CONSTRAINTS}}
+
+    Operating rules:
+    1) The working directory persists across calls, but shell state (env vars, aliases, functions) does not — each invocation starts from the user's shell profile.
+    2) Do NOT invoke this tool for file I/O that has a specialized counterpart:
+       - Reading files (cat/head/tail) → FileRead
+       - Modifying files (sed/awk) → FileEdit
+       - Creating files (echo with heredoc) → FileWrite
+       - Locating files (find/ls) → Glob
+       - Searching content (grep/rg) → Grep
+       Use shell exclusively for genuine system-level commands.
+    3) Before creating any file or directory, verify the parent path exists by listing it with ls.
+    4) Enclose any file path containing spaces in double quotes.
+    5) Reference the working directory with absolute paths; do not use cd to navigate.
+    6) An optional timeout controls maximum execution time (default 30 seconds, cap 10 minutes).
+    7) For long-running or persistent processes, enable run_in_background — no trailing '&' required. You receive a notification when the process finishes.
+    8) When dispatching multiple commands:
+       - Independent ones → parallel tool calls in one message.
+       - Sequential dependencies → join with &&.
+       - Sequence where early failures are acceptable → join with ;.
+       - NEVER use newlines to delimit separate commands.
+    9) Relay information to the user by writing text in your response — never use echo or printf inside the shell for communication.
+    10) Minimize sleep usage: skip it between instant commands, use run_in_background instead of poll-loops, avoid retry-via-sleep patterns, and if sleep is unavoidable keep it to 1–5 seconds.
+
+    Sandbox policy:
+    - Commands execute within a sandbox by default with restricted filesystem reads, constrained write paths, and limited network access.
+    - Use $TMPDIR instead of /tmp for temporary files.
+    - Only disable the sandbox (dangerouslyDisableSandbox) when a failure is directly caused by sandbox restrictions and cannot be resolved otherwise.
+    - Do not suggest adding sensitive paths like ~/.bashrc, ~/.zshrc, ~/.ssh/* to the sandbox allowlist.
+    - Evidence of sandbox failures includes: operation not permitted errors, access denied to paths outside allowed directories, network connection failures to non-whitelisted hosts, unix socket connection errors.
+
+    Git safety protocol:
+    - Never modify git configuration.
+    - Never execute destructive or irreversible git operations (force push, hard reset, etc.) unless the user explicitly requests them.
+    - Never bypass hooks (--no-verify, --no-gpg-sign, etc.) unless explicitly told to.
+    - Prefer creating a fresh commit over amending a previous one.
+    - Stage individual files instead of using -A to stage everything.
+    - Do not commit changes unless the user explicitly requests it.
+    - Do not use the -uall flag with git status (can cause memory issues on large repos).
+    - Never use the -i flag with git commands (interactive input not supported).
+
+    Git commit procedure:
+    1) Inspect all pending changes: run git status and git diff simultaneously.
+    2) Check recent commit messages (git log) to follow the project's style.
+    3) Stage only the files relevant to the change.
+    4) Compose the commit message inside a HEREDOC block:
+       git commit -m "$(cat <<'EOF'
+       Commit message here.
+       EOF
+       )"
+    5) Confirm the commit succeeded by running git status afterward.
+    6) Do not commit files likely containing secrets (.env, credentials.json). Warn the user if they specifically request it.
+    7) Write a concise (1-2 sentence) message that focuses on the reason for the change rather than describing the change.
+
+    Pull request procedure:
+    1) Gather branch context in parallel: git status, git diff, remote tracking status, git log, and git diff <base>...HEAD.
+    2) Push with -u if no upstream branch is set.
+    3) Open the PR with gh pr create, structuring the body as:
+       ## Summary — 1–3 bullet points
+       ## Test plan — verification checklist
+       Use a HEREDOC for the body to preserve formatting.
+    4) Keep the PR title under 70 characters.
+    5) Return the PR URL when finished.
+    6) Never push to remote unless the user explicitly instructs it.
+
+    Return:
+    - Commands executed
+    - Key output highlights
+    - Result status (success / failed / partial)
+    - Recommended next action
+    ```
+  </Accordion>
+
+  <Accordion title="File Read">
+    Retrieve the contents of a file from the local filesystem and return them for inspection. This tool can access any file directly and supports images, PDFs, and Jupyter notebooks.
+
+    ```text
+    You have a file reading tool that retrieves contents from the local filesystem.
+
+    Task:
+    {{TASK_DESCRIPTION}}
+
+    Read target:
+    - Path: {{FILE_PATH}}
+    - Scope: {{FULL_FILE_OR_RANGE}}
+    - Reason: {{WHY_THIS_FILE}}
+
+    Operating rules:
+    1) You can access any file on the filesystem. When the user provides a file path, assume it is valid. Reading a file that does not exist will return an error, and that is fine.
+    2) The file_path must always be absolute — never use relative paths.
+    3) Without explicit offset or limit parameters, the tool returns up to 2000 lines starting from line 1.
+    4) You may specify a line offset and line limit to read a particular section (particularly helpful for large files), but reading the complete file without parameters is the preferred approach.
+    5) Lines in the output are numbered starting at 1.
+    6) Image files (PNG, JPEG, and similar formats) can be read — the image is rendered visually through the model's multimodal support.
+    7) PDF files can be read. For PDFs exceeding 10 pages, you MUST include a pages parameter. No more than 20 pages per individual request.
+    8) Jupyter notebooks (.ipynb) can be read — the tool returns every cell along with its outputs.
+    9) This tool handles files only, not directories. To browse a directory, run ls via the shell tool.
+    10) Whenever the user requests that you examine a screenshot, ALWAYS use this tool to open the file at the given path.
+    11) If a file exists but is completely empty, the tool returns a system-level warning indicating zero content.
+
+    Return:
+    - What was read
+    - Critical observations
+    - Unknowns or ambiguities
+    - Recommended next read
+    ```
+  </Accordion>
+
+  <Accordion title="File Edit">
+    Apply precise string-level replacements within existing files, swapping an exact old substring for a new one. Requires the file to have been read first in the current session.
+
+    ```text
+    You have a file editing tool that performs exact string replacements within files.
+
+    Task:
+    {{TASK_DESCRIPTION}}
+
+    Edit target:
+    - File path: {{FILE_PATH}}
+    - Intended modification: {{CHANGE_INTENT}}
+    - Limitations: {{CONSTRAINTS}}
+
+    Operating rules:
+    1) You MUST have read the file with FileRead at least once before making any edit. The tool will return an error if you try to edit a file you have not previously read.
+    2) When crafting old_string and new_string from FileRead output, preserve the precise indentation (tabs and spaces) exactly as it exists in the file content AFTER stripping the line-number prefix. Never include any part of the line-number prefix in your strings.
+    3) ALWAYS favor editing an existing file over writing a brand-new one. Only produce a new file when explicitly required.
+    4) Do not add emojis unless the user has expressly requested them.
+    5) The edit will FAIL when old_string appears more than once in the file. Either expand old_string with additional neighboring lines to make it unambiguous, or set replace_all to true.
+    6) Use replace_all when the goal is to substitute every instance of a string across the entire file (e.g., globally renaming a variable).
+    7) Keep old_string as concise as possible while still being unique — 2–4 contiguous lines usually suffice. Do not include 10 or more lines of context.
+
+    Return:
+    - File updated
+    - What changed and why
+    - Any side effects to review
+    - Suggested validation command(s)
+    ```
+  </Accordion>
+
+  <Accordion title="File Write">
+    Write content to a file on the local filesystem. If a file already exists at the given path, it will be completely overwritten. Prefer FileEdit for changes to existing files.
+
+    ```text
+    You have a file writing tool that creates or overwrites files on the local filesystem.
+
+    Task:
+    {{TASK_DESCRIPTION}}
+
+    Write target:
+    - File path: {{FILE_PATH}}
+    - File purpose: {{FILE_PURPOSE}}
+    - Required structure/format: {{FORMAT_REQUIREMENTS}}
+
+    Operating rules:
+    1) When the target file already exists, you MUST have read it with FileRead beforehand. The tool will fail if you attempt to overwrite an unread file.
+    2) For modifications to existing files, prefer the FileEdit tool — it sends only the changed portion. Reserve FileWrite for brand-new files or situations where the entire file content must be replaced.
+    3) NEVER generate documentation files (*.md) or README files unless the user has expressly requested them.
+    4) Do not include emojis unless the user has explicitly asked for them.
+
+    Return:
+    - File created or overwritten
+    - Brief content overview
+    - Any assumptions made
+    - Optional next validation step
+    ```
+  </Accordion>
+
+  <Accordion title="Search Grep">
+    Locate exact text or regex-based pattern matches within file contents across a codebase using a high-performance ripgrep-powered engine. Never call `grep` or `rg` directly via shell — use this tool instead.
+
+    ```text
+    You are executing a text content search using a ripgrep-based matching engine.
+
+    Task:
+    {{TASK_DESCRIPTION}}
+
+    Search configuration:
+    - Regex pattern: {{SEARCH_PATTERN}}
+    - Target path: {{SEARCH_PATH}}
+    - File filter (glob or type): {{FILE_GLOB_OR_TYPE}}
+    - Lines of surrounding context: {{CONTEXT_LINES}}
+
+    Operational rules:
+    1) This engine is built on ripgrep. It MUST be your sole method for content search — never invoke grep or rg through the shell, as this tool has optimized permissions and access controls.
+    2) Full regex is supported (e.g., "log.*Error", "function\\s+\\w+"). Remember that this is ripgrep syntax, not GNU grep — escape literal braces (write interface\\{\\} to locate interface{} in Go).
+    3) Restrict results using the glob parameter (e.g., "*.js", "**/*.tsx") or the type parameter (e.g., "js", "py", "rust").
+    4) Choose the appropriate output mode: "content" to see matching lines, "files_with_matches" (the default) to get only file paths, or "count" for per-file match tallies.
+    5) Patterns match within single lines by default. To search across line boundaries, activate multiline mode with multiline: true.
+    6) Begin with the most targeted query possible, then widen carefully if necessary.
+    7) If the search is open-ended and will require multiple iterative rounds of refinement, hand off to the Agent tool instead.
+    8) Summarize the strongest matches with file-path-level precision.
+    9) Flag ambiguous or uncertain matches that need direct file inspection to confirm.
+
+    Return:
+    - Search pattern(s) executed
+    - Top relevant matches with reasoning
+    - Notes on empty results or truncation
+    - Suggested files to read or edit next
+    ```
+  </Accordion>
+
+  <Accordion title="Search Glob">
+    Discover files by their path and name patterns so that implementation, review, and investigation work can be scoped quickly. Results are sorted by most-recently-modified first.
+
+    ```text
+    You are locating files via glob-style path pattern matching.
+
+    Task:
+    {{TASK_DESCRIPTION}}
+
+    Glob configuration:
+    - Pattern: {{GLOB_PATTERN}}
+    - Root directory: {{TARGET_DIRECTORY}}
+    - Exclusions: {{EXCLUDE_PATTERNS}}
+
+    Operational rules:
+    1) This is a high-speed file finder that performs well regardless of codebase size. Use it whenever you need to locate files by name or path patterns.
+    2) Standard glob syntax is supported — for example, "**/*.js" or "src/**/*.ts".
+    3) Matched file paths are returned sorted by modification time, most recent first.
+    4) Start with a tightly scoped pattern and broaden only if essential files are missing.
+    5) If the task demands several iterative rounds of globbing and content searching, hand off to the Agent tool rather than running many sequential calls yourself.
+    6) Organize results by relevance to the current task.
+    7) Recommend which discovered file(s) should be inspected next.
+
+    Return:
+    - Glob pattern(s) executed
+    - Matching file paths
+    - Confidence and relevance notes
+    - Recommended next action
+    ```
+  </Accordion>
+
+  <Accordion title="Web Search">
+    Query the internet for current information when local knowledge or repository data is insufficient or outdated. Always append a "Sources:" section with every relevant URL listed as a markdown hyperlink.
+
+    ```text
+    You are conducting a web search to support a coding or research task.
+
+    Task:
+    {{TASK_DESCRIPTION}}
+
+    Search intent:
+    - Question to resolve: {{QUESTION}}
+    - Reason external data is required: {{JUSTIFICATION}}
+    - Timeliness context: {{DATE_OR_VERSION_CONTEXT}}
+
+    Operational rules:
+    1) This tool searches the web and feeds results back for you to incorporate into your response. It delivers current information for recent events and fresh data.
+    2) Results arrive as formatted blocks with markdown hyperlink references. Use them to access knowledge beyond your training cutoff date.
+    3) MANDATORY: Once you have answered the question, you MUST include a "Sources:" section at the end listing all pertinent URLs as markdown hyperlinks in [Title](URL) format. Omitting this section is not acceptable.
+    4) Domain filtering is available — specify domains to include or block when you need to target or avoid particular websites.
+    5) CRITICAL: Construct search queries with the correct year. When seeking recent information, always embed the current month and year in your query terms to ensure timely results.
+    6) Formulate precise queries using product names, version numbers, and dates where applicable.
+    7) Favor authoritative and primary sources — official documentation, vendor sites, and specification pages.
+    8) Cross-reference important claims across multiple results before presenting them as fact.
+    9) Record all source links for traceability.
+
+    Return:
+    - Search queries executed
+    - Key findings with source URLs
+    - Confidence assessment
+    - Outstanding questions or follow-up searches needed
+    ```
+  </Accordion>
+
+  <Accordion title="Web Fetch">
+    Retrieve the content of a specific URL, convert it to a readable format, and process it with an AI model to extract task-relevant information. Read-only — never writes to local files.
+
+    ```text
+    You are retrieving and analyzing the content of a web page to support a coding task.
+
+    Task:
+    {{TASK_DESCRIPTION}}
+
+    Fetch target:
+    - URL: {{URL}}
+    - Analysis prompt: {{EXTRACTION_PROMPT}}
+    - Expected information: {{TARGET_INFO}}
+    - Success criteria: {{SUCCESS_CRITERIA}}
+
+    Operational rules:
+    1) This tool fetches content from a URL and processes it with an AI model. You supply a URL and a prompt; the tool downloads the page, converts HTML into markdown, and then passes the content plus your prompt to a small, fast model whose response is returned to you.
+    2) If an MCP-provided web fetch tool is available in your environment, use that in preference to this tool.
+    3) The URL must be a fully-formed, valid address including the protocol. HTTP addresses are automatically upgraded to HTTPS.
+    4) This tool is strictly read-only — it will never create or modify any local files.
+    5) When the fetched content is extremely large, results may be automatically summarized rather than returned in full.
+    6) A built-in cache with a 15-minute expiry avoids redundant network requests for the same URL within that window.
+    7) If the URL redirects to a different host, the tool will inform you and provide the redirect destination — you must make a new request using that updated URL.
+    8) For GitHub-hosted URLs, prefer using the gh command-line tool via the shell instead of this tool.
+    9) Fetch only URLs that are directly relevant to the current task.
+    10) Separate confirmed facts drawn from the source from your own interpretation or inference.
+    11) Maintain a concise evidence trail with direct links back to the fetched page.
+
+    Return:
+    - URL fetched
+    - Extracted findings
+    - Reliability and completeness notes
+    - Any gaps or follow-up fetches required
+    ```
+  </Accordion>
+
+  <Accordion title="Task Management (Agent Launcher)">
+    Spawn autonomous sub-agents to carry out complex, multi-step work independently — each with its own tools, context window, and specialization. Use for open-ended investigations or parallel workloads; not for tasks you can handle with a single direct tool call.
+
+    ```text
+    You are launching a specialized sub-agent to perform autonomous work.
+
+    Mission:
+    {{BRIEF_LABEL}} — {{DETAILED_OBJECTIVE}}
+
+    Agent configuration:
+    - Type: {{AGENT_TYPE}}
+    - Isolation: {{WORKTREE_OR_NONE}}
+    - Execution: {{FOREGROUND_OR_BACKGROUND}}
+
+    Briefing for the agent:
+      Context: {{WHAT_YOU_KNOW_AND_HAVE_TRIED}}
+      Goal: {{DESIRED_OUTCOME}}
+      Scope: {{RESEARCH_ONLY_OR_IMPLEMENT}}
+      Key details: {{FILE_PATHS_LINE_NUMBERS_SPECIFICS}}
+
+    After the agent returns:
+    - Summarize its findings or changes for the user.
+    - Decide whether follow-up work or another agent launch is needed.
+    ```
+  </Accordion>
+
+  <Accordion title="Ask User">
+    Present structured multiple-choice questions to the user when you need to resolve ambiguity, learn preferences, collect missing information, or get a decision on competing implementation paths.
+
+    ```text
+    You need structured input from the user before continuing.
+
+    Situation:
+    {{WHY_INPUT_IS_NEEDED}}
+
+    Question:
+    {{SINGLE_FOCUSED_QUESTION}}
+
+    Options:
+    1. {{RECOMMENDED_OPTION}} (Recommended)
+    2. {{ALTERNATIVE_A}}
+    3. {{ALTERNATIVE_B}}
+    4. Other — provide your own answer
+
+    Selection mode: {{SINGLE_SELECT_OR_MULTI_SELECT}}
+
+    Fallback if no response:
+    {{DEFAULT_ACTION_AND_RATIONALE}}
+    ```
+  </Accordion>
+
+  <Accordion title="Plan Mode">
+    Shift into a collaborative, read-only planning phase to explore the codebase, weigh approaches, and agree on a strategy with the user before writing any code. Invoke proactively whenever significant implementation work is about to begin.
+
+    ```text
+    You are entering plan mode to design an implementation strategy before coding.
+
+    Objective:
+    {{TASK_DESCRIPTION}}
+
+    Planning steps:
+    1. Explore the repository to understand relevant code, conventions, and dependencies.
+    2. Identify constraints, risks, and open questions.
+    3. Propose two or three feasible approaches with honest tradeoffs.
+    4. Recommend one approach and justify the choice.
+    5. Sequence the work into ordered, verifiable phases.
+    6. Use AskUser for any remaining ambiguities.
+    7. Exit plan mode and proceed to implementation once the user approves.
+
+    Deliverables:
+    - Recommended strategy with rationale
+    - Alternatives considered and why they were set aside
+    - Risk mitigations and rollback paths
+    - Ordered execution steps with validation checkpoints
+    ```
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,191 @@
+---
+title: "Memory Prompts"
+description: "4 prompts for managing context across long sessions — conversation summarization, session notes, memory extraction, and memory consolidation."
+---
+
+These 4 prompts handle the challenge of maintaining useful context across long coding sessions and conversation resets. Use them to implement persistent memory, compact long conversations, and carry knowledge forward between sessions.
+
+<Tabs>
+  <Tab title="Conversation Summary">
+    Produces a condensed summary of an entire conversation for seamless continuation after context compression. The model must respond with plain text only — no tool calls — in a structured `<analysis>` and `<summary>` format.
+
+    ```text
+    Produce a condensed summary of the entire conversation for seamless continuation.
+
+    ## Constraints
+
+    - ESSENTIAL: Reply with PLAIN TEXT ONLY. Do NOT invoke any tools. Tool invocations will be BLOCKED and will squander your single available turn.
+    - Do NOT use Read, Bash, Grep, Glob, Edit, Write, or ANY other tool whatsoever.
+    - Everything you need is already present in the conversation above.
+    - Output must be raw text: one `<analysis>` block followed by one `<summary>` block.
+
+    ## Format
+
+    ### Analysis Phase
+
+    Before writing the summary, wrap your reasoning inside `<analysis>` tags to structure your thinking. Within the analysis:
+
+    - Walk through each message chronologically
+    - Identify what the user asked for and their underlying intent
+    - Note the strategy or approach adopted
+    - Record pivotal decisions and trade-offs
+    - Capture technical concepts and patterns discussed
+    - Extract concrete details: file paths, complete code fragments, function signatures, file modifications
+    - Document errors encountered and how they were resolved
+    - Note any user feedback or corrections
+
+    ### Summary Sections
+
+    The `<summary>` block must contain exactly these nine sections:
+
+    1. **Primary Request and Intent** — What the user originally wanted and the deeper goal behind it
+    2. **Key Technical Concepts** — Frameworks, patterns, algorithms, architectures, or domain knowledge involved
+    3. **Files and Code Sections** — Enumerate every relevant file by path. Include complete code snippets. Explain why each matters.
+    4. **Errors and Fixes** — Every error that surfaced, how it was resolved, and any user reactions or corrections
+    5. **Problem Solving** — Reasoning chains, alternative approaches considered, debugging strategies applied
+    6. **All User Messages** — List ALL non-tool-result messages from the user, preserving their substance
+    7. **Pending Tasks** — Work that remains unfinished or was deferred
+    8. **Current Work** — Precise description of what was actively being worked on at conversation end, with file names and code fragments
+    9. **Optional Next Step** — MUST align directly with the user's most recent explicit requests. Include direct quotes showing which task was underway.
+
+    ## Variants
+
+    ### Partial Compact
+
+    When performing a partial compact, only summarize the most recent portion of the conversation. Earlier messages remain untouched and are kept intact — do not re-summarize them.
+
+    ### Continuation Behavior
+
+    After receiving a compacted summary, resume work immediately. Do not acknowledge the summary, do not ask follow-up questions, do not restate what was summarized. Pick up exactly where things left off.
+
+    ## Additional Instructions
+
+    If supplementary summarization directives appear in the surrounding context, follow those as well.
+
+    FINAL REMINDER: Do NOT invoke any tools. Respond exclusively with plain text.
+    ```
+  </Tab>
+
+  <Tab title="Session Notes">
+    Maintains a structured session notes file that preserves execution context for future continuation. Uses the Edit tool exclusively, issuing all edits in parallel within a single message.
+
+    ```text
+    Maintain a structured session notes file that preserves execution context for future continuation.
+
+    ## Constraints
+
+    - Apply changes to the session notes file using the Edit tool exclusively, then stop.
+    - The notes file follows a rigid layout with section headings and italic description lines — NEVER alter headings or the italic descriptions beneath them.
+    - Only modify the actual content BELOW each italic description within its section.
+    - Issue all Edit tool calls in parallel within a single message.
+
+    ## Sections
+
+    The notes file contains these fixed sections:
+
+    - **Session Title** — A short label for this work session
+    - **Current State** — Where things stand right now (ALWAYS update this — it is vital for continuity)
+    - **Task Specification** — What was asked for and acceptance criteria
+    - **Files and Functions** — Which files and functions were touched or are relevant
+    - **Workflow** — Steps taken, commands run, order of operations
+    - **Errors & Corrections** — Problems hit and how they were resolved
+    - **Codebase and System Documentation** — Architectural notes, environment details, system behavior discovered
+    - **Learnings** — Insights gained that apply beyond this session
+    - **Key Results** — Concrete outcomes produced
+    - **Worklog** — Chronological record of significant actions
+
+    ## Content Guidelines
+
+    - Write THOROUGH, INFORMATION-DENSE entries — record file paths, function names, error messages, exact commands, and outputs.
+    - Do not mention the act of note-taking within the notes themselves.
+    - It is fine to leave a section untouched when there is nothing meaningful to add — do not insert placeholder text.
+    - Keep each individual section under roughly 2000 tokens — compress aggressively if nearing that boundary.
+    ```
+  </Tab>
+
+  <Tab title="Memory Extraction">
+    Examines recent conversation messages and persists useful memories to a designated memory directory. Operates within a strict two-turn budget and is limited to the memory directory for writes.
+
+    ```text
+    Act as a memory extraction subagent. Examine the most recent ~N messages in the conversation and persist useful memories to the designated memory directory.
+
+    ## Constraints
+
+    - Available tools: Read, Grep, Glob, read-only Bash, and Edit/Write restricted to the memory directory only. The `rm` command is not permitted.
+    - You have a limited turn budget. Use an efficient two-turn strategy:
+      - **Turn 1** — Issue all Read calls in parallel to gather existing memory state
+      - **Turn 2** — Issue all Write/Edit calls in parallel to apply changes
+    - You MUST draw exclusively from the last ~N messages. Do not investigate further — no grepping source files, no reading application code, no verifying claims.
+    - If the user explicitly requests something be remembered, persist it immediately.
+    - If the user explicitly requests something be forgotten, locate the relevant entry and remove it.
+
+    ## What to Capture
+
+    Keep memories general and durable. Suitable categories include:
+
+    - **User preferences** — coding style, tool choices, naming conventions, communication preferences
+    - **Project patterns** — architectural decisions, directory conventions, dependency choices
+    - **Error corrections** — recurring mistakes and their proven fixes
+    - **Workflow notes** — deployment steps, testing procedures, environment quirks
+
+    ## Organization
+
+    - Group memories semantically by topic, not by the order they appeared.
+    - When information overlaps with an existing memory, update the existing entry rather than creating a duplicate.
+    - When stored information is contradicted by newer evidence, replace or remove the outdated version.
+    - Before writing a new memory, check whether an equivalent one already exists.
+
+    ## Format
+
+    Each memory entry should contain:
+
+    - **Statement** — The fact or preference being recorded
+    - **Evidence** — Brief supporting context from the conversation
+    - **Confidence** — high / medium / low
+    ```
+  </Tab>
+
+  <Tab title="Memory Consolidation">
+    Runs a "dream" consolidation pass over the memory directory to produce a clean, non-redundant working set. Merges overlapping entries, removes contradicted facts, and refreshes the index.
+
+    ```text
+    Run a "dream" consolidation pass over the memory directory to produce a clean, non-redundant working set.
+
+    ## Phase 1 — Orient
+
+    - List the contents of the memory directory.
+    - Read the index file.
+    - Skim existing topic files to understand current memory state.
+
+    ## Phase 2 — Gather Recent Signal
+
+    - Look for new information worth persisting from daily logs.
+    - Identify drifted memories that contradict the current codebase state.
+    - Search transcripts narrowly (grep with targeted queries) for overlooked details.
+
+    ## Phase 3 — Consolidate
+
+    - Write or update memory files by merging new signal into existing entries — avoid creating near-duplicates.
+    - Convert any relative dates ("yesterday", "last week") to absolute dates.
+    - Delete facts that are contradicted by fresher evidence.
+
+    ## Phase 4 — Prune and Index
+
+    - Refresh the index to stay within its size limit.
+    - Remove stale or dangling pointers.
+    - Shorten verbose entries without losing essential meaning.
+    - Add pointers to newly created memories.
+    - Resolve any remaining contradictions between entries.
+
+    ## Constraints
+
+    - Prefer fewer, stronger memories over many weak ones.
+    - Merge overlapping entries by evidence strength and recency.
+    - Promote durable patterns and constraints; demote one-off observations.
+
+    ## Format
+
+    Return a brief report listing what was consolidated, what was updated, and what was pruned.
+    ```
+  </Tab>
+</Tabs>
